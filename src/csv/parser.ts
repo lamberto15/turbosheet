@@ -5,8 +5,8 @@ import type { CellError, ErrorCode } from '../core/types.js';
 
 /** Error raised for invalid options or limit violations. */
 export class CsvError extends Error {
-  readonly code: 'FIELD_TOO_LARGE' | 'BAD_OPTION';
-  constructor(code: 'FIELD_TOO_LARGE' | 'BAD_OPTION', message: string) {
+  readonly code: 'FIELD_TOO_LARGE' | 'TOO_MANY_COLUMNS' | 'BAD_OPTION';
+  constructor(code: CsvError['code'], message: string) {
     super(message);
     this.name = 'CsvError';
     this.code = code;
@@ -38,6 +38,11 @@ export interface CsvReadOptions {
   localDates?: boolean;
   /** Max length of a single field in UTF-16 code units (~bytes for ASCII). Default 16 MiB. */
   maxFieldBytes?: number;
+  /**
+   * Reject a row with more fields than this (empty ones count), at the first one too many: the
+   * rest of the row is not read, so a hostile line can't fill the memory. Unset or 0: no limit.
+   */
+  maxCols?: number;
   /** Skip lines that are completely empty (default true). */
   skipEmptyLines?: boolean;
 }
@@ -144,6 +149,7 @@ export class CsvParser<R extends CsvValue[] = string[]> {
   #stripBom: boolean;
   #conv: Conv | undefined;
   #max: number;
+  #maxCols: number;
   #skipEmpty: boolean;
   #row: CsvValue[] = [];
   #buf = '';
@@ -176,6 +182,7 @@ export class CsvParser<R extends CsvValue[] = string[]> {
     };
     this.#conv = c.n || c.d || c.b || c.e ? c : undefined;
     this.#max = o.maxFieldBytes ?? 16 * 1024 * 1024;
+    this.#maxCols = o.maxCols! > 0 ? o.maxCols! : Infinity;
     this.#skipEmpty = o.skipEmptyLines ?? true;
   }
 
@@ -207,11 +214,16 @@ export class CsvParser<R extends CsvValue[] = string[]> {
     throw new CsvError('FIELD_TOO_LARGE', `field exceeds maxFieldBytes (${this.#max})`);
   }
 
+  #tooManyColumns(): never {
+    throw new CsvError('TOO_MANY_COLUMNS', `row exceeds maxCols (${this.#maxCols})`);
+  }
+
   #parse(s: string, final: boolean): void {
     const n = s.length;
     const delim = this.#delim;
     const quote = this.#quote;
     const conv = this.#conv;
+    const maxCols = this.#maxCols;
     let i = 0;
     let qoff = this.#qoff;
     this.#qoff = 0;
@@ -339,7 +351,8 @@ export class CsvParser<R extends CsvValue[] = string[]> {
       }
 
       if (term === delim) {
-        this.#row.push(conv && !wasQuoted ? convert(val, conv) : val);
+        const cols = this.#row.push(conv && !wasQuoted ? convert(val, conv) : val);
+        if (cols >= maxCols) this.#tooManyColumns(); // a delimiter: one more field follows
         i = after;
         continue;
       }
