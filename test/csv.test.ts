@@ -169,6 +169,39 @@ describe('maxFieldBytes', () => {
   });
 });
 
+describe('maxCols', () => {
+  const error = expect.objectContaining({ name: 'CsvError', code: 'TOO_MANY_COLUMNS' });
+
+  it('takes rows of that many fields, and refuses one more', () => {
+    expect(parseCsv('a,b\n"c",""\n', { maxCols: 2 })).toEqual([
+      ['a', 'b'],
+      ['c', ''],
+    ]);
+    for (const row of ['a,b,c', 'a,b,', ',,', '"a","b","c"', 'a,b\n1,2,3']) {
+      expect(() => parseCsv(row, { maxCols: 2 }), row).toThrow(error);
+      expect(() => parseCsv(`${row}\r\n`, { maxCols: 2 }), row).toThrow(error);
+    }
+  });
+  it('is no limit when unset or 0', () => {
+    const row = ','.repeat(20_000);
+    expect(parseCsv(row)[0]).toHaveLength(20_001);
+    expect(parseCsv(row, { maxCols: 0 })[0]).toHaveLength(20_001);
+  });
+  it('stops while the row is still arriving', async () => {
+    let chunks = 0;
+    const source = (function* () {
+      while (chunks < 100) {
+        chunks++;
+        yield ','.repeat(10);
+      }
+    })();
+    await expect(async () => {
+      for await (const _ of csvRows(source, { maxCols: 25 }));
+    }).rejects.toThrow(error);
+    expect(chunks).toBe(3);
+  });
+});
+
 describe('csvRows', () => {
   const enc = new TextEncoder();
   it('decodes multi-byte UTF-8 split across Uint8Array chunks', async () => {

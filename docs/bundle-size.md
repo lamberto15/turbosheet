@@ -70,7 +70,7 @@ and tree-shake individually. On the root, `features` adds custom `FeatureWriter`
 | lite write + tables + images   | lite + `addTable, tablesWriter, addImage, placeImage, imagesWriter` | 30.8 KB | 30.52 KB |
 | lite autofit                   | lite `{ Workbook, autoFitColumns }`                            | 12.8 KB | 12.47 KB |
 | lite write + charts            | lite + `addChart, chartsWriter`                                 | 31.1 KB | 30.80 KB |
-| csv                            | `./csv` `*`                                                    | 3.3 KB | 3.16 KB |
+| csv                            | `./csv` `*`                                                    | 3.3 KB | 3.21 KB |
 | crypto                         | `./crypto` `*`                                                 | 7.7 KB | 7.18 KB |
 | formula                        | `./formula` `*`                                                | 27.7 KB | 27.27 KB |
 | xlsb                           | `./xlsb` `*`                                                   | 24 KB | 23.60 KB |

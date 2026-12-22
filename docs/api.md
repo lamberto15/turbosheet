@@ -333,7 +333,7 @@ csvStream(rows, opts?): ReadableStream<Uint8Array>      // pull-based
 type CsvValue = string | number | boolean | Date | CellError
 ```
 
-Read options: `delimiter` (single char, default `,`), `quote` (default `"`), `bom` (strip a leading U+FEFF, default true), `maxFieldBytes` (default 16 MiB), `skipEmptyLines` (default true). Write options: `delimiter`, `quote`, `eol` (default `\r\n`), `bom` (default false), `escapeFormulas` (default false), `dateFormat` (default `toISOString()`). Errors: `CsvError` with `code` `FIELD_TOO_LARGE | BAD_OPTION`.
+Read options: `delimiter` (single char, default `,`), `quote` (default `"`), `bom` (strip a leading U+FEFF, default true), `maxFieldBytes` (default 16 MiB), `maxCols` (refuse a row with more fields, empty ones included; unset / 0 = no limit), `skipEmptyLines` (default true). Write options: `delimiter`, `quote`, `eol` (default `\r\n`), `bom` (default false), `escapeFormulas` (default false), `dateFormat` (default `toISOString()`). Errors: `CsvError` with `code` `FIELD_TOO_LARGE | TOO_MANY_COLUMNS | BAD_OPTION`. For files you don't trust, set `maxCols`: a row is held whole, and one line of 50 MiB of commas takes over 1 GB.
 
 Typing (all opt-in, unquoted fields only: `"5"`, `"true"`, `"#N/A"` stay strings; rows are `string[]` without them):
 
